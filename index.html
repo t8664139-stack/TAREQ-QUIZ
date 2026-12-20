@@ -1,1 +1,146 @@
 
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAREQ QUIZ</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090909;color:#fff;
+ font-family:Tahoma,Arial,sans-serif;
+ text-align:center;padding:25px 15px;
+}
+header{color:#e8bd54;font-size:30px;font-weight:bold;margin:20px}
+.crown{font-size:48px}
+.card{
+ max-width:440px;margin:20px auto;background:#171717;
+ border:1px solid #b68b35;border-radius:20px;padding:22px;
+}
+input,button{
+ width:100%;padding:14px;margin:9px 0;
+ border-radius:12px;font-size:16px;
+}
+input{background:#252525;color:white;border:1px solid #777}
+button{
+ background:linear-gradient(90deg,#a87820,#f4d477);
+ border:0;color:#171000;font-weight:bold;cursor:pointer;
+}
+.option{background:#292929;color:white;border:1px solid #b68b35}
+.option:disabled{opacity:.7}
+.small{color:#aaa;font-size:13px}
+#game{display:none}
+#result{color:#f4d477;font-size:21px}
+</style>
+</head>
+<body>
+
+<div class="crown">👑</div>
+<header>TAREQ QUIZ</header>
+<p>بازی مسابقه اطلاعات عمومی</p>
+
+<div class="card" id="home">
+<h3>به مسابقه خوش آمدید!</h3>
+<input id="player" placeholder="نام بازیکن را وارد کنید">
+<button onclick="startGame()">شروع بازی</button>
+<p class="small">نسخه آزمایشی آفلاین</p>
+</div>
+
+<div class="card" id="game">
+<h3 id="number"></h3>
+<h2 id="question"></h2>
+<div id="answers"></div>
+<p id="timer"></p>
+<p>امتیاز: <span id="score">۰</span></p>
+</div>
+
+<div class="card" id="finish" style="display:none">
+<h2>🏆 پایان مسابقه</h2>
+<p id="result"></p>
+<button onclick="location.reload()">بازی دوباره</button>
+</div>
+
+<script>
+const questions=[
+{q:"پایتخت ایران کدام شهر است؟",a:["تهران","شیراز","تبریز","اصفهان"],c:0},
+{q:"بزرگ‌ترین سیاره منظومه شمسی چیست؟",a:["زمین","مریخ","مشتری","زهره"],c:2},
+{q:"چند روز در یک هفته وجود دارد؟",a:["۵","۶","۷","۸"],c:2},
+{q:"کدام حیوان به سلطان جنگل معروف است؟",a:["فیل","شیر","گرگ","خرس"],c:1},
+{q:"آب در چند درجه سانتی‌گراد یخ می‌زند؟",a:["۰","۱۰","۵۰","۱۰۰"],c:0},
+{q:"کدام سیاره به سیاره سرخ معروف است؟",a:["زحل","مریخ","نپتون","عطارد"],c:1},
+{q:"سازمان ملل متحد در چه سالی تأسیس شد؟",a:["۱۹۴۵","۱۹۵۰","۱۹۶۰","۱۹۷۰"],c:0},
+{q:"کدام جانور پستاندار است؟",a:["کوسه","دلفین","تمساح","قورباغه"],c:1},
+{q:"بزرگ‌ترین اقیانوس جهان کدام است؟",a:["اطلس","هند","آرام","منجمد شمالی"],c:2},
+{q:"عدد بعد از ۹۹ چیست؟",a:["۹۸","۱۰۰","۱۰۱","۹۰"],c:1}
+];
+
+let index=0,score=0,time=15,clock,locked=false;
+let playerName="";
+
+function startGame(){
+ playerName=document.getElementById("player").value.trim();
+ if(!playerName){alert("نام خود را وارد کنید");return}
+ document.getElementById("home").style.display="none";
+ document.getElementById("game").style.display="block";
+ showQuestion();
+}
+
+function showQuestion(){
+ if(index>=questions.length){endGame();return}
+ locked=false;time=15;
+ document.getElementById("number").textContent=
+ "سؤال "+(index+1)+" از "+questions.length;
+ document.getElementById("question").textContent=questions[index].q;
+ document.getElementById("score").textContent=score;
+ let box=document.getElementById("answers");
+ box.innerHTML="";
+ questions[index].a.forEach((answer,i)=>{
+  let btn=document.createElement("button");
+  btn.className="option";
+  btn.textContent=answer;
+  btn.onclick=()=>choose(i,btn);
+  box.appendChild(btn);
+ });
+ updateTimer();
+ clearInterval(clock);
+ clock=setInterval(()=>{
+  time--;
+  updateTimer();
+  if(time<=0){
+   clearInterval(clock);
+   index++;
+   showQuestion();
+  }
+ },1000);
+}
+
+function updateTimer(){
+ document.getElementById("timer").textContent="زمان باقی‌مانده: "+time+" ثانیه";
+}
+
+function choose(choice,btn){
+ if(locked)return;
+ locked=true;
+ clearInterval(clock);
+ if(choice===questions[index].c){
+  score+=10;
+  btn.style.background="#267b42";
+ }else{
+  btn.style.background="#963b3b";
+ }
+ document.getElementById("score").textContent=score;
+ document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+ setTimeout(()=>{index++;showQuestion()},900);
+}
+
+function endGame(){
+ clearInterval(clock);
+ document.getElementById("game").style.display="none";
+ document.getElementById("finish").style.display="block";
+ document.getElementById("result").textContent=
+ playerName+" عزیز، امتیاز شما: "+score+" از ۱۰۰";
+}
+</script>
+</body>
+</html>
