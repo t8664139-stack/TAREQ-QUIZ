@@ -4,142 +4,359 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TAREQ QUIZ</title>
+<title>TAREQ QUIZ 👑</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#090909;color:#fff;
- font-family:Tahoma,Arial,sans-serif;
- text-align:center;padding:25px 15px;
+ margin:0;background:#090909;color:white;
+ font-family:Tahoma,Arial,sans-serif;text-align:center;
 }
-header{color:#e8bd54;font-size:30px;font-weight:bold;margin:20px}
-.crown{font-size:48px}
+header{
+ padding:22px;background:#151515;
+ border-bottom:2px solid #d5a928;
+}
+h1{color:#e8bd45;margin:5px}
+main{max-width:500px;margin:20px auto;padding:15px}
 .card{
- max-width:440px;margin:20px auto;background:#171717;
- border:1px solid #b68b35;border-radius:20px;padding:22px;
+ background:#171717;border:1px solid #b68b27;
+ border-radius:17px;padding:20px;margin:15px 0;
 }
-input,button{
- width:100%;padding:14px;margin:9px 0;
- border-radius:12px;font-size:16px;
+input{
+ width:100%;padding:14px;margin:8px 0;
+ border-radius:10px;border:1px solid #c69b32;
+ background:#080808;color:white;font-size:16px;
 }
-input{background:#252525;color:white;border:1px solid #777}
 button{
- background:linear-gradient(90deg,#a87820,#f4d477);
- border:0;color:#171000;font-weight:bold;cursor:pointer;
+ width:100%;padding:14px;margin:7px 0;
+ border:0;border-radius:10px;
+ background:#d5a928;color:#111;
+ font-weight:bold;font-size:16px;
 }
-.option{background:#292929;color:white;border:1px solid #b68b35}
-.option:disabled{opacity:.7}
-.small{color:#aaa;font-size:13px}
-#game{display:none}
-#result{color:#f4d477;font-size:21px}
+button:disabled{opacity:.4}
+.secondary{background:#333;color:white}
+.option{
+ background:#282828;color:white;
+ border:1px solid #b68b27;
+}
+#status{color:#e8bd45;line-height:2}
+#question{font-size:20px;line-height:1.8}
+#timer{font-size:25px;color:#e8bd45}
+#scores{line-height:2;color:#f1d47b}
+.hidden{display:none}
+.small{font-size:12px;color:#aaa;line-height:2}
 </style>
 </head>
 <body>
 
-<div class="crown">👑</div>
-<header>TAREQ QUIZ</header>
-<p>بازی مسابقه اطلاعات عمومی</p>
+<header>
+<h1>👑 TAREQ QUIZ</h1>
+<p>مسابقه آنلاین دو نفره</p>
+</header>
 
-<div class="card" id="home">
-<h3>به مسابقه خوش آمدید!</h3>
-<input id="player" placeholder="نام بازیکن را وارد کنید">
-<button onclick="startGame()">شروع بازی</button>
-<p class="small">نسخه آزمایشی آفلاین</p>
-</div>
+<main>
 
-<div class="card" id="game">
-<h3 id="number"></h3>
-<h2 id="question"></h2>
-<div id="answers"></div>
-<p id="timer"></p>
-<p>امتیاز: <span id="score">۰</span></p>
-</div>
+<section class="card" id="home">
+<h3>ورود به بازی</h3>
+<input id="name" placeholder="نام بازیکن">
+<button onclick="createRoom()">👑 ساخت اتاق</button>
 
-<div class="card" id="finish" style="display:none">
+<hr style="border-color:#555;margin:20px">
+
+<input id="roomId" placeholder="شناسه دعوت بازیکن اول">
+<button onclick="joinRoom()">ورود به اتاق</button>
+<p class="small">برای بازی آنلاین، هر دو بازیکن باید اینترنت داشته باشند.</p>
+</section>
+
+<section class="card hidden" id="waiting">
+<h3>اتاق بازی</h3>
+<p id="status">در حال اتصال...</p>
+<p>شناسه دعوت:</p>
+<input id="myId" readonly>
+<button class="secondary" onclick="copyId()">📋 کپی شناسه دعوت</button>
+<p id="players">منتظر بازیکن دوم...</p>
+<button id="startBtn" onclick="startGame()" disabled>شروع مسابقه</button>
+</section>
+
+<section class="card hidden" id="game">
+<h3>👑 مسابقه TAREQ QUIZ</h3>
+<p id="round"></p>
+<div id="timer">۱۵</div>
+<p id="question"></p>
+<div id="options"></div>
+<p id="message"></p>
+<div id="scores"></div>
+</section>
+
+<section class="card hidden" id="result">
 <h2>🏆 پایان مسابقه</h2>
-<p id="result"></p>
+<h3 id="winner"></h3>
+<p id="finalScores"></p>
 <button onclick="location.reload()">بازی دوباره</button>
-</div>
+</section>
+
+</main>
 
 <script>
 const questions=[
-{q:"پایتخت ایران کدام شهر است؟",a:["تهران","شیراز","تبریز","اصفهان"],c:0},
-{q:"بزرگ‌ترین سیاره منظومه شمسی چیست؟",a:["زمین","مریخ","مشتری","زهره"],c:2},
-{q:"چند روز در یک هفته وجود دارد؟",a:["۵","۶","۷","۸"],c:2},
-{q:"کدام حیوان به سلطان جنگل معروف است؟",a:["فیل","شیر","گرگ","خرس"],c:1},
-{q:"آب در چند درجه سانتی‌گراد یخ می‌زند؟",a:["۰","۱۰","۵۰","۱۰۰"],c:0},
-{q:"کدام سیاره به سیاره سرخ معروف است؟",a:["زحل","مریخ","نپتون","عطارد"],c:1},
-{q:"سازمان ملل متحد در چه سالی تأسیس شد؟",a:["۱۹۴۵","۱۹۵۰","۱۹۶۰","۱۹۷۰"],c:0},
-{q:"کدام جانور پستاندار است؟",a:["کوسه","دلفین","تمساح","قورباغه"],c:1},
-{q:"بزرگ‌ترین اقیانوس جهان کدام است؟",a:["اطلس","هند","آرام","منجمد شمالی"],c:2},
-{q:"عدد بعد از ۹۹ چیست؟",a:["۹۸","۱۰۰","۱۰۱","۹۰"],c:1}
+{q:"پایتخت ایران کدام شهر است؟",o:["تهران","شیراز","تبریز","اصفهان"],a:0},
+{q:"بزرگ‌ترین سیاره منظومه شمسی کدام است؟",o:["زمین","مریخ","مشتری","زهره"],a:2},
+{q:"حاصل ۸ ضربدر ۷ چند است؟",o:["۵۴","۵۶","۶۴","۴۸"],a:1},
+{q:"کدام حیوان به سلطان جنگل معروف است؟",o:["ببر","شیر","گرگ","فیل"],a:1},
+{q:"آب در چند درجه سانتی‌گراد یخ می‌زند؟",o:["۰","۱۰","۵۰","۱۰۰"],a:0},
+{q:"کدام سیاره به سیاره سرخ معروف است؟",o:["زهره","مریخ","زحل","عطارد"],a:1},
+{q:"چند روز در یک هفته وجود دارد؟",o:["۵","۶","۷","۸"],a:2},
+{q:"کدام یک زبان برنامه‌نویسی است؟",o:["HTML","Windows","Android","Google"],a:0},
+{q:"بزرگ‌ترین اقیانوس جهان کدام است؟",o:["هند","آرام","اطلس","منجمد شمالی"],a:1},
+{q:"کدام عضو بدن برای دیدن است؟",o:["گوش","بینی","چشم","دست"],a:2}
 ];
 
-let index=0,score=0,time=15,clock,locked=false;
-let playerName="";
+let peer=null,conn=null;
+let host=false,playerName="",guestName="";
+let current=0,score1=0,score2=0;
+let answered=false,timer=null,timeLeft=15;
+let questionsList=[];
+let answers={host:false,guest:false};
 
-function startGame(){
- playerName=document.getElementById("player").value.trim();
- if(!playerName){alert("نام خود را وارد کنید");return}
- document.getElementById("home").style.display="none";
- document.getElementById("game").style.display="block";
- showQuestion();
+const $=id=>document.getElementById(id);
+
+function show(id){
+ ["home","waiting","game","result"].forEach(x=>$(x).classList.add("hidden"));
+ $(id).classList.remove("hidden");
 }
 
-function showQuestion(){
- if(index>=questions.length){endGame();return}
- locked=false;time=15;
- document.getElementById("number").textContent=
- "سؤال "+(index+1)+" از "+questions.length;
- document.getElementById("question").textContent=questions[index].q;
- document.getElementById("score").textContent=score;
- let box=document.getElementById("answers");
- box.innerHTML="";
- questions[index].a.forEach((answer,i)=>{
-  let btn=document.createElement("button");
-  btn.className="option";
-  btn.textContent=answer;
-  btn.onclick=()=>choose(i,btn);
-  box.appendChild(btn);
+function setStatus(t){$("status").textContent=t}
+
+function createRoom(){
+ playerName=$("name").value.trim();
+ if(!playerName)return alert("نام خود را وارد کن");
+ host=true;
+ setStatus("در حال ساخت اتاق...");
+ show("waiting");
+
+ peer=new Peer();
+
+ peer.on("open",id=>{
+  $("myId").value=id;
+  setStatus("اتاق آماده است ✅");
  });
- updateTimer();
- clearInterval(clock);
- clock=setInterval(()=>{
-  time--;
-  updateTimer();
-  if(time<=0){
-   clearInterval(clock);
-   index++;
-   showQuestion();
-  }
+
+ peer.on("connection",c=>{
+  if(conn){c.close();return}
+  conn=c;
+  conn.on("open",()=>{
+   $("players").textContent="بازیکن دوم متصل شد!";
+   conn.send({type:"welcome",name:playerName});
+   $("startBtn").disabled=false;
+  });
+  conn.on("data",handleHostData);
+  conn.on("close",()=>{
+   $("players").textContent="ارتباط بازیکن دوم قطع شد";
+  });
+ });
+
+ peer.on("error",e=>{
+  setStatus("خطای اتصال: "+e.type);
+ });
+}
+
+function joinRoom(){
+ playerName=$("name").value.trim();
+ const id=$("roomId").value.trim();
+ if(!playerName||!id)return alert("نام و شناسه دعوت را وارد کن");
+
+ host=false;
+ show("waiting");
+ setStatus("در حال اتصال به اتاق...");
+
+ peer=new Peer();
+
+ peer.on("open",()=>{
+  conn=peer.connect(id);
+  conn.on("open",()=>{
+   setStatus("درخواست اتصال ارسال شد...");
+   conn.send({type:"join",name:playerName});
+  });
+  conn.on("data",handleGuestData);
+  conn.on("error",()=>setStatus("خطا در اتصال"));
+  conn.on("close",()=>setStatus("ارتباط قطع شد"));
+ });
+
+ peer.on("error",e=>{
+  setStatus("خطای اتصال: "+e.type);
+ });
+}
+
+function handleHostData(data){
+ if(!data||typeof data!=="object")return;
+
+ if(data.type==="join"){
+  guestName=String(data.name||"بازیکن دوم").slice(0,20);
+  $("players").textContent="بازیکن دوم: "+guestName+" ✅";
+  $("startBtn").disabled=false;
+ }
+ if(data.type==="answer"){
+  if(data.round!==current||answers.guest)return;
+  answers.guest=true;
+  if(data.answer===questionsList[current].a)score2+=10;
+  checkRound();
+ }
+}
+
+function handleGuestData(data){
+ if(!data||typeof data!=="object")return;
+
+ if(data.type==="welcome"){
+  guestName=String(data.name||"بازیکن اول");
+  setStatus("به اتاق "+guestName+" متصل شدی ✅");
+  $("players").textContent="منتظر شروع مسابقه...";
+ }
+ if(data.type==="start"){
+  questionsList=data.questions;
+  current=0;score1=0;score2=0;
+  show("game");
+  renderQuestion(data.names[0],data.names[1]);
+ }
+ if(data.type==="question"){
+  current=data.index;
+  renderQuestion();
+ }
+ if(data.type==="roundResult"){
+  $("scores").textContent=
+   data.names[0]+": "+data.scores[0]+" امتیاز | "+
+   data.names[1]+": "+data.scores[1]+" امتیاز";
+  $("message").textContent="پاسخ‌های این مرحله ثبت شد";
+ }
+ if(data.type==="end"){
+  showResult(data.names,data.scores);
+ }
+}
+
+function copyId(){
+ const id=$("myId").value;
+ if(!id)return;
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(id)
+   .then(()=>alert("شناسه کپی شد"));
+ }else{
+  $("myId").select();
+  document.execCommand("copy");
+  alert("شناسه کپی شد");
+ }
+}
+
+function startGame(){
+ if(!host||!conn)return;
+ questionsList=[...questions].sort(()=>Math.random()-.5);
+ questionsList=questionsList.slice(0,10);
+ current=0;score1=0;score2=0;
+
+ conn.send({
+  type:"start",
+  questions:questionsList,
+  names:[playerName,guestName]
+ });
+
+ show("game");
+ renderQuestion();
+}
+
+function renderQuestion(){
+ answered=false;
+ clearInterval(timer);
+ timeLeft=15;
+
+ const q=questionsList[current];
+ if(!q)return;
+
+ $("round").textContent="سؤال "+(current+1)+" از ۱۰";
+ $("question").textContent=q.q;
+ $("timer").textContent=timeLeft;
+ $("message").textContent="پاسخ خود را انتخاب کن";
+
+ $("options").innerHTML="";
+ q.o.forEach((option,index)=>{
+  const b=document.createElement("button");
+  b.className="option";
+  b.textContent=option;
+  b.onclick=()=>submitAnswer(index);
+  $("options").appendChild(b);
+ });
+
+ updateScores();
+ timer=setInterval(()=>{
+  timeLeft--;
+  $("timer").textContent=timeLeft;
+  if(timeLeft<=0)submitAnswer(-1);
  },1000);
 }
 
-function updateTimer(){
- document.getElementById("timer").textContent="زمان باقی‌مانده: "+time+" ثانیه";
-}
+function submitAnswer(index){
+ if(answered)return;
+ answered=true;
+ clearInterval(timer);
 
-function choose(choice,btn){
- if(locked)return;
- locked=true;
- clearInterval(clock);
- if(choice===questions[index].c){
-  score+=10;
-  btn.style.background="#267b42";
+ [...$("options").children].forEach(b=>b.disabled=true);
+ const q=questionsList[current];
+
+ if(host){
+  answers.host=true;
+  if(index===q.a)score1+=10;
+  checkRound();
  }else{
-  btn.style.background="#963b3b";
+  conn.send({type:"answer",answer:index,round:current});
+  $("message").textContent="پاسخ ثبت شد؛ منتظر بازیکن اول باش...";
  }
- document.getElementById("score").textContent=score;
- document.querySelectorAll(".option").forEach(b=>b.disabled=true);
- setTimeout(()=>{index++;showQuestion()},900);
 }
 
-function endGame(){
- clearInterval(clock);
- document.getElementById("game").style.display="none";
- document.getElementById("finish").style.display="block";
- document.getElementById("result").textContent=
- playerName+" عزیز، امتیاز شما: "+score+" از ۱۰۰";
+function checkRound(){
+ updateScores();
+ if(!answers.host||!answers.guest)return;
+
+ conn.send({
+  type:"roundResult",
+  names:[playerName,guestName],
+  scores:[score1,score2]
+ });
+
+ $("message").textContent="هر دو پاسخ دادند!";
+ if(current===9){
+  setTimeout(()=>{
+   conn.send({
+    type:"end",
+    names:[playerName,guestName],
+    scores:[score1,score2]
+   });
+   showResult([playerName,guestName],[score1,score2]);
+  },1800);
+ }else{
+  setTimeout(()=>{
+   current++;
+   answers={host:false,guest:false};
+   conn.send({type:"question",index:current});
+   renderQuestion();
+  },1800);
+ }
+}
+
+function updateScores(){
+ const names=host?[playerName,guestName]:[guestName,playerName];
+ $("scores").textContent=
+  names[0]+": "+score1+" امتیاز | "+
+  names[1]+": "+score2+" امتیاز";
+}
+
+function showResult(names,scores){
+ clearInterval(timer);
+ show("result");
+ let text;
+ if(scores[0]>scores[1])text="🏆 برنده: "+names[0];
+ else if(scores[1]>scores[0])text="🏆 برنده: "+names[1];
+ else text="🤝 بازی مساوی شد!";
+ $("winner").textContent=text;
+ $("finalScores").textContent=
+  names[0]+": "+scores[0]+" امتیاز | "+
+  names[1]+": "+scores[1]+" امتیاز";
 }
 </script>
 </body>
